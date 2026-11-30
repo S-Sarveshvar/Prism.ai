@@ -7,8 +7,8 @@ import lombok.NoArgsConstructor;
 
 @Data 
 @NoArgsConstructor 
-@AllArgsConstructor 
-public class ConversationRequest {
-    @NotBlank(message = "Query cannot be empty")
-    String query;
+@AllArgsConstructor  
+public class SendMessageRequest {
+    @NotBlank(message = "Message cannot be empty")
+    String content;
 }

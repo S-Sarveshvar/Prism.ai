@@ -1,13 +1,14 @@
-package com.researchpilot.entity;
+package com.researchpilot.researchpilot.conversation.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+
+import com.researchpilot.researchpilot.auth.entity.User;
 
 @Entity
 @Table(name = "conversations")
@@ -15,7 +16,6 @@ import java.util.List;
 @AllArgsConstructor 
 @NoArgsConstructor 
 public class Conversation {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -46,11 +46,9 @@ public class Conversation {
         createdAt = now;
         updatedAt = now;
     }
-
+    
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
-
-    // Generate getters and setters
 }

@@ -1,5 +1,7 @@
 package com.researchpilot.researchpilot.conversation.dto;
 
+import java.time.LocalDateTime;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -8,6 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor 
 @AllArgsConstructor 
 public class ConversationResponse {
-    String question;
-    String answer;
+    Long id;
+    String title;
+    LocalDateTime createdAt;
+    LocalDateTime updatedAt;
 }

@@ -2,7 +2,7 @@ package com.researchpilot.researchpilot.conversation.controller;
 
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.researchpilot.researchpilot.conversation.dto.CreateConversationRequest;
+import com.researchpilot.researchpilot.conversation.dto.ConversationRequest;
 import com.researchpilot.researchpilot.conversation.dto.MessageResponse;
 import com.researchpilot.researchpilot.conversation.dto.SendMessageRequest;
 import com.researchpilot.researchpilot.conversation.dto.SendMessageResponse;
@@ -28,7 +28,7 @@ public class ConversationController {
     }
     // Create conversation
     @PostMapping
-    public ResponseEntity<ConversationResponse> createConversation(Authentication authentication, @Valid @RequestBody(required = false) CreateConversationRequest request) {
+    public ResponseEntity<ConversationResponse> createConversation(Authentication authentication, @Valid @RequestBody(required = false) ConversationRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(researchConversationService.createConversation(authentication.getName(), request));
     }
@@ -38,7 +38,7 @@ public class ConversationController {
         return ResponseEntity.ok(
             researchConversationService.getConversations(authentication.getName())
         );
-    }
+    }   
     // Send message
     @PostMapping("/{conversationId}/messages")
     public ResponseEntity<SendMessageResponse> sendMessage(Authentication authentication,@PathVariable Long conversationId, @Valid @RequestBody SendMessageRequest request) {

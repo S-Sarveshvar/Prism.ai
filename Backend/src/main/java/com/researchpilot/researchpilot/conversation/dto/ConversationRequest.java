@@ -7,6 +7,6 @@ import lombok.NoArgsConstructor;
 @Data 
 @NoArgsConstructor 
 @AllArgsConstructor 
-public class CreateConversationRequest {
+public class ConversationRequest {
     String title;
 }

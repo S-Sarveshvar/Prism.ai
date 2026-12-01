@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 import com.researchpilot.researchpilot.auth.entity.User;
 import com.researchpilot.researchpilot.auth.respository.UserRepository;
 import com.researchpilot.researchpilot.conversation.dto.ConversationResponse;
-import com.researchpilot.researchpilot.conversation.dto.CreateConversationRequest;
+import com.researchpilot.researchpilot.conversation.dto.ConversationRequest;
 import com.researchpilot.researchpilot.conversation.dto.MessageResponse;
 import com.researchpilot.researchpilot.conversation.dto.SendMessageRequest;
 import com.researchpilot.researchpilot.conversation.dto.SendMessageResponse;
@@ -39,7 +39,7 @@ public class ResearchConversationService {
     }
     // Create a new conversation
     @Transactional 
-    public ConversationResponse createConversation(String email, CreateConversationRequest request) {
+    public ConversationResponse createConversation(String email, ConversationRequest request) {
         User user = getUser(email);
         String title = request.getTitle();
         if (title == null || title.isBlank()) {
@@ -56,10 +56,24 @@ public class ResearchConversationService {
     public List<ConversationResponse> getConversations(String email) {
         User user = getUser(email);
         return conversationRepository
-                .findAllByUserIdOrderByUpdatedAtDesc(user.getId())
-                .stream()
-                .map(this::mapConversation)
-                .toList();
+        .findAllByUserIdOrderByUpdatedAtDesc(user.getId())
+        .stream()
+        .map(this::mapConversation)
+        .toList();
+    }
+    private User getUser(String email) {
+        return userRepository.findByEmail(email)
+            .orElseThrow(() ->
+                new ResourceNotFoundException("User not found")
+            );
+    }
+    private ConversationResponse mapConversation(Conversation conversation) {
+        return new ConversationResponse(
+            conversation.getId(),
+            conversation.getTitle(),
+            conversation.getCreatedAt(),
+            conversation.getUpdatedAt()
+        );
     }
     // Send a message and save both user and Gemini messages
     public SendMessageResponse sendMessage(String email, Long conversationId, SendMessageRequest request) {
@@ -74,7 +88,7 @@ public class ResearchConversationService {
         List<org.springframework.ai.chat.messages.Message> chatHistory =
                 new ArrayList<>();
         chatHistory.add(new SystemMessage(
-                "You are ResearchPilot, a helpful AI research assistant. " +
+                "You are Prism.ai, a helpful AI research assistant. " +
                 "Use previous messages to understand follow-up questions " +
                 "and maintain conversation context."
         ));
@@ -106,7 +120,7 @@ public class ResearchConversationService {
         // 8. Update conversation title
         if ("New conversation".equals(conversation.getTitle())) {
             conversation.setTitle(
-                query.substring(0, Math.min(query.length(), 60))
+                query.substring(0, query.length())
             );
         }
         // 9. Update timestamp
@@ -131,27 +145,11 @@ public class ResearchConversationService {
         conversationRepository.delete(conversation);
     }
 
-    private User getUser(String email) {
-        return userRepository.findByEmail(email)
-            .orElseThrow(() ->
-                new ResourceNotFoundException("User not found")
-            );
-    }
-
     private Conversation getOwnedConversation(Long conversationId, Long userId) {
         return conversationRepository.findByIdAndUserId(conversationId, userId)
             .orElseThrow(() ->
                 new ResourceNotFoundException("Conversation not found")
             );
-    }
-
-    private ConversationResponse mapConversation(Conversation conversation) {
-        return new ConversationResponse(
-            conversation.getId(),
-            conversation.getTitle(),
-            conversation.getCreatedAt(),
-            conversation.getUpdatedAt()
-        );
     }
 
     private MessageResponse mapMessage(Message message) {

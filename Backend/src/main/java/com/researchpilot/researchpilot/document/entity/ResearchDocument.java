@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
 @Table (name = "documents")
 @Data  
 @NoArgsConstructor 
-public class Document {
+public class ResearchDocument {
     @Id 
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

@@ -32,7 +32,7 @@ public class DocumentChunk {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "document_id", nullable = false)
-    private Document document;
+    private ResearchDocument document;
 
     @Column(nullable = false)
     private Integer chunkIndex;

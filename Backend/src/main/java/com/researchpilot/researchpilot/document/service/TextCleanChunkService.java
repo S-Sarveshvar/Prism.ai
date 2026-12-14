@@ -1,14 +1,24 @@
 package com.researchpilot.researchpilot.document.service;
-
-import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.ai.document.Document;
+import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.stereotype.Service;
+
 
 @Service 
 public class TextCleanChunkService {
-    private static final int CHUNK_SIZE = 1000;
-    private static final int CHUNK_OVERLAP = 200;
+    private final TokenTextSplitter tokenTextSplitter;
+
+    public TextCleanChunkService() {
+        this.tokenTextSplitter = TokenTextSplitter.builder()
+                .withChunkSize(300)              // Target max tokens per chunk (~1,200 chars)
+                .withMinChunkSizeChars(200)      // Minimum characters before looking for a sentence break
+                .withMinChunkLengthToEmbed(20)   // Ignore tiny chunks shorter than 20 chars
+                .withMaxNumChunks(5000)          // Safety cap per document
+                .withKeepSeparator(true)         // Keeps punctuation (., ?, !) at the end of sentences
+                .build();
+    }
     public String cleanText(String text) {
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException("PDF contains no readable text");
@@ -20,29 +30,15 @@ public class TextCleanChunkService {
                 .replaceAll("\\n{3,}", "\n\n")
                 .trim();
     }
-    public List<String> createChunks(String text) {
-        List<String> chunks = new ArrayList<>();
-        if (text == null || text.isBlank()) return chunks;
-        int start = 0;
-        while (start < text.length()) {
-            int end = Math.min(start + CHUNK_SIZE, text.length());
-            // Prefer ending at a word boundary
-            if (end < text.length()) {
-                int lastSpace = text.lastIndexOf(' ', end);
-
-                if (lastSpace > start + CHUNK_SIZE / 2) {
-                    end = lastSpace;
-                }
-            }
-            String chunk = text.substring(start, end).trim();
-            if (!chunk.isEmpty()) {
-                chunks.add(chunk);
-            }
-            if (end == text.length()) {
-                break;
-            }
-            start = end - CHUNK_OVERLAP;
+    public List<String> createChunks(String cleanedText) {
+        if (cleanedText == null || cleanedText.isBlank()) {
+            return List.of();
         }
-        return chunks;
+        // 1. Wrap raw text in Spring AI's Document (NOT ResearchDocument)
+        Document rawDoc = new Document(cleanedText);
+        // 2. Split into token-aligned Spring AI Document chunks
+        List<Document> splitDocs = tokenTextSplitter.apply(List.of(rawDoc));
+        // 3. Extract the clean text strings
+        return splitDocs.stream().map(Document::getText).toList();
     }
 }

@@ -14,7 +14,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.researchpilot.researchpilot.auth.entity.User;
 import com.researchpilot.researchpilot.auth.respository.UserRepository;
 import com.researchpilot.researchpilot.document.dto.DocumentUploadResponse;
-import com.researchpilot.researchpilot.document.entity.Document;
+import com.researchpilot.researchpilot.document.entity.ResearchDocument;
 import com.researchpilot.researchpilot.document.entity.DocumentChunk;
 import com.researchpilot.researchpilot.document.repository.DocumentChunkRepository;
 import com.researchpilot.researchpilot.document.repository.DocumentRepository;
@@ -28,14 +28,16 @@ public class DocumentService {
     private final PdfExtractionService pdfExtractionService;
     private final TextCleanChunkService textCleanChunkService;
     private final DocumentChunkRepository documentChunkRepository;
-    public DocumentService(DocumentRepository documentRepository, UserRepository userRepository, PdfExtractionService pdfExtractionService, TextCleanChunkService textCleanChunkService, DocumentChunkRepository documentChunkRepository) {
+    private final VectorStoreService vectorStoreService;
+    public DocumentService(DocumentRepository documentRepository, UserRepository userRepository, PdfExtractionService pdfExtractionService, TextCleanChunkService textCleanChunkService, DocumentChunkRepository documentChunkRepository, VectorStoreService vectorStoreService) {
         this.documentRepository = documentRepository;
         this.userRepository = userRepository;
         this.pdfExtractionService = pdfExtractionService;
         this.textCleanChunkService = textCleanChunkService;
         this.documentChunkRepository = documentChunkRepository;
+        this.vectorStoreService = vectorStoreService;
     }
-    public Document saveDocument(String email, MultipartFile file) throws IOException {
+    public ResearchDocument saveDocument(String email, MultipartFile file) throws IOException {
         if(file == null || file.isEmpty()) throw new RuntimeException("File not found");
         String fileName = file.getOriginalFilename();
         if(fileName == null) {
@@ -49,14 +51,14 @@ public class DocumentService {
 
         User user = userRepository.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        Document document = new Document();
+        ResearchDocument document = new ResearchDocument();
         document.setFilename(fileName);
         document.setFilePath(path.toString());
         document.setUser(user);
         String text = pdfExtractionService.extractText(file);
         String cleanedText = textCleanChunkService.cleanText(text);
         List<String> chunks = textCleanChunkService.createChunks(cleanedText);
-        Document savedDocument = documentRepository.save(document);
+        ResearchDocument savedDocument = documentRepository.save(document);
         List<DocumentChunk> documentChunks = new ArrayList<>();
 
         for (int i = 0; i < chunks.size(); i++) {
@@ -67,11 +69,13 @@ public class DocumentService {
             documentChunks.add(chunk);
         }
         // Save all chunks
+        List<DocumentChunk> savedChunks =
         documentChunkRepository.saveAll(documentChunks);
+        vectorStoreService.storeChunks(savedDocument, savedChunks);
         return savedDocument;
     }
     public DocumentUploadResponse uploadDocument(String email, MultipartFile file) throws IOException {
-        Document document = saveDocument(email, file);
+        ResearchDocument document = saveDocument(email, file);
         return new DocumentUploadResponse(document.getId(), document.getFilename(), "PDF uploaded successfully");
     }
 }

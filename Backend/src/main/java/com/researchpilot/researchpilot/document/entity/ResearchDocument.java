@@ -1,6 +1,7 @@
 package com.researchpilot.researchpilot.document.entity;
 
 import com.researchpilot.researchpilot.auth.entity.User;
+import com.researchpilot.researchpilot.conversation.entity.Conversation;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -26,6 +27,10 @@ public class ResearchDocument {
     @ManyToOne (fetch = FetchType.LAZY)
     @JoinColumn (name = "user_id", nullable = false)
     private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "conversation_id", nullable = false)
+    private Conversation conversation;
 
     @Column(nullable = false)
     private String filename;

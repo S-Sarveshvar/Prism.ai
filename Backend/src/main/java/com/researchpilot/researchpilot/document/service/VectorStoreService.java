@@ -24,19 +24,35 @@ public class VectorStoreService {
                     "documentId", document.getId(),
                     "userId", document.getUser().getId(),
                     "chunkIndex", chunk.getChunkIndex(),
-                    "filename", document.getFilename()
+                    "filename", document.getFilename(),
+                    "conversationId", document.getConversation().getId()
                 );
                 return new org.springframework.ai.document.Document(chunk.getContent(), metadata);
             }).toList();
         vectorStore.add(documents);
     }
-    public List<Document> searchSimilarChunks(Long userId, String query) {
+    public List<Document> searchSimilarChunks(Long userId, String query, Long conversationId) {
         SearchRequest searchRequest = SearchRequest.builder()
                 .query(query)
                 .topK(5)
-                .similarityThreshold(0.0)
-                .filterExpression("userId == " + userId)
+                .similarityThreshold(0.5)
+                .filterExpression("userId == " + userId + " && conversationId == " + conversationId)
                 .build();
         return vectorStore.similaritySearch(searchRequest);
+    }
+    public String buildContext(List<Document> documents) {
+        if (documents == null || documents.isEmpty()) {
+            return "";
+        }
+        StringBuilder context = new StringBuilder();
+        for (int i = 0; i < documents.size(); i++) {
+            Document document = documents.get(i);
+            context.append("[Source ")
+                    .append(i + 1)
+                    .append("]\n");
+            context.append(document.getText())
+                    .append("\n\n");
+        }
+        return context.toString().trim();
     }
 }
